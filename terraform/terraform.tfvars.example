@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars and edit. terraform.tfvars is gitignored.
+
+aws_region   = "us-east-1"
+github_repo  = "nateloolo/solana-token-analyzer"
+
+# Optional — enables the 24h price sparkline. Get a free key at birdeye.so.
+# birdeye_api_key = "your-key-here"
+
+# Optional — track a custom token set instead of the 5 built-in defaults.
+# token_addresses = "So11111111111111111111111111111111111111112,DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"

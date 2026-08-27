@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solana Token Analyzer</title>
+<style>
+  :root {
+    --bg: #0d1117; --panel: #161b22; --border: #30363d;
+    --text: #e6edf3; --dim: #8b949e;
+    --up: #3fb950; --down: #f85149; --neutral: #d29922;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    padding: 2rem 1rem;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; }
+  h1 { font-size: 1.4rem; margin: 0 0 .25rem; }
+  .meta { color: var(--dim); font-size: .85rem; margin-bottom: 1.5rem; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 10px; padding: 1rem 1.25rem; margin-bottom: 1rem;
+  }
+  .card-head { display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+  .name { font-weight: 700; }
+  .sym { color: var(--dim); }
+  .price { margin-left: auto; font-weight: 700; color: #58a6ff; }
+  .spark { color: #58a6ff; letter-spacing: 1px; margin: .5rem 0; font-size: 1.1rem; }
+  table { width: 100%; border-collapse: collapse; margin-top: .5rem; }
+  td { padding: .2rem .4rem; }
+  td:first-child { color: var(--dim); width: 130px; }
+  .up { color: var(--up); } .up-strong { color: var(--up); font-weight: 700; }
+  .down { color: var(--down); } .down-strong { color: var(--down); font-weight: 700; }
+  .neutral { color: var(--neutral); }
+  .risk-low { color: var(--up); font-weight: 700; }
+  .risk-lowmed { color: var(--neutral); }
+  .risk-medium { color: var(--neutral); font-weight: 700; }
+  .risk-high { color: var(--down); font-weight: 700; }
+  .warns { margin: .5rem 0 0; padding-left: 1.2rem; color: var(--neutral); font-size: .88rem; }
+  .bar { display: inline-block; background: var(--border); border-radius: 3px; height: .7rem; vertical-align: middle; }
+  .bar > span { display: block; height: 100%; border-radius: 3px; background: #58a6ff; }
+  .err { color: var(--down); }
+  footer { color: var(--dim); font-size: .8rem; margin-top: 2rem; text-align: center; }
+  a { color: #58a6ff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Solana Token Analyzer</h1>
+  <div class="meta">
+    Generated {{ generated_at }} &middot;
+    sources: DexScreener &middot; RugCheck &middot; Birdeye
+    {% if not birdeye_enabled %}<em>(sparkline disabled — no Birdeye key)</em>{% endif %}
+  </div>
+
+  {% for t in tokens %}
+    {% if not t.ok %}
+      <div class="card err">Could not fetch data for {{ t.address }} — {{ t.error }}</div>
+    {% else %}
+      <div class="card">
+        <div class="card-head">
+          <span class="name">{{ t.name }}</span>
+          <span class="sym">({{ t.symbol }})</span>
+          <span class="price">{{ t.price_display }}</span>
+        </div>
+        {% if t.sparkline %}<div class="spark">{{ t.sparkline }}</div>{% endif %}
+        <table>
+          <tr>
+            <td>Liquidity</td>
+            <td>{{ t.liquidity_display }}
+              <span class="bar" style="width:120px">
+                <span style="width:{{ t.liquidity_bar_pct }}%"></span>
+              </span>
+            </td>
+            <td>Vol 24h: {{ t.volume_24h_display }}</td>
+          </tr>
+          <tr>
+            <td>Market cap</td>
+            <td colspan="2">{{ t.market_cap_display }}</td>
+          </tr>
+          <tr>
+            <td>Change</td>
+            <td colspan="2">
+              1h <span class="{{ 'up' if (t.change_1h or 0) >= 0 else 'down' }}">{{ t.change_1h_display }}</span> &nbsp;
+              6h <span class="{{ 'up' if (t.change_6h or 0) >= 0 else 'down' }}">{{ t.change_6h_display }}</span> &nbsp;
+              24h <span class="{{ 'up' if (t.change_24h or 0) >= 0 else 'down' }}">{{ t.change_24h_display }}</span>
+            </td>
+          </tr>
+          <tr><td>Trend</td><td colspan="2" class="{{ t.trend_class }}">{{ t.trend_label }}</td></tr>
+          <tr><td>Risk level</td><td colspan="2" class="{{ t.risk_class }}">{{ t.risk_label }}</td></tr>
+          <tr><td>Txns 24h</td><td colspan="2">{{ t.buys_24h }} buys / {{ t.sells_24h }} sells</td></tr>
+        </table>
+        {% if t.warnings %}
+          <ul class="warns">
+            {% for w in t.warnings %}<li>{{ w }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+    {% endif %}
+  {% endfor %}
+
+  <footer>
+    Educational purposes only. Not financial advice. Data from public third-party APIs.
+    &middot; <a href="/api/tokens">JSON</a>
+  </footer>
+</div>
+</body>
+</html>

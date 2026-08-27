@@ -1,2 +1,5 @@
-requests
-rich
+requests>=2.31
+rich>=13.7
+fastapi>=0.110
+uvicorn[standard]>=0.29
+jinja2>=3.1

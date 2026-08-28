@@ -1,0 +1,10 @@
+.git
+.github
+terraform
+*.md
+__pycache__
+*.pyc
+.venv
+venv
+.env
+.DS_Store

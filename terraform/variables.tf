@@ -17,13 +17,13 @@ variable "github_repo" {
 }
 
 variable "image_tag" {
-  description = "Container image tag the ECS task should run."
+  description = "Container image tag the Lambda function should run."
   type        = string
   default     = "latest"
 }
 
 variable "birdeye_api_key" {
-  description = "Optional Birdeye API key; enables the 24h sparkline. Stored as a task env var."
+  description = "Optional Birdeye API key; enables the 24h sparkline. Stored as a Lambda env var."
   type        = string
   default     = ""
   sensitive   = true
@@ -35,20 +35,14 @@ variable "token_addresses" {
   default     = ""
 }
 
-variable "task_cpu" {
-  description = "Fargate task CPU units (256 = 0.25 vCPU)."
-  type        = number
-  default     = 256
-}
-
-variable "task_memory" {
-  description = "Fargate task memory (MiB)."
+variable "lambda_memory_mb" {
+  description = "Lambda memory (MB). CPU scales with memory; 512 is plenty here."
   type        = number
   default     = 512
 }
 
-variable "desired_count" {
-  description = "Number of running tasks."
+variable "lambda_timeout_s" {
+  description = "Lambda timeout (seconds). Must cover 5 sequential upstream API calls."
   type        = number
-  default     = 1
+  default     = 30
 }

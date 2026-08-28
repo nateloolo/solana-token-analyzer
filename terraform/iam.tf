@@ -1,35 +1,29 @@
 data "aws_caller_identity" "current" {}
 
-# ── ECS task roles ──────────────────────────────────────────────────────────
+# ── Lambda execution role ──────────────────────────────────────────────────
 
-data "aws_iam_policy_document" "ecs_assume" {
+data "aws_iam_policy_document" "lambda_assume" {
   statement {
     actions = ["sts:AssumeRole"]
     principals {
       type        = "Service"
-      identifiers = ["ecs-tasks.amazonaws.com"]
+      identifiers = ["lambda.amazonaws.com"]
     }
   }
 }
 
-resource "aws_iam_role" "task_execution" {
-  name               = "${var.project_name}-task-exec"
-  assume_role_policy = data.aws_iam_policy_document.ecs_assume.json
+resource "aws_iam_role" "lambda" {
+  name               = "${var.project_name}-lambda"
+  assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
 }
 
-resource "aws_iam_role_policy_attachment" "task_execution" {
-  role       = aws_iam_role.task_execution.name
-  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
+# Just CloudWatch Logs — the function makes only outbound HTTPS calls.
+resource "aws_iam_role_policy_attachment" "lambda_logs" {
+  role       = aws_iam_role.lambda.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 }
 
-# Application role — the container assumes this at runtime. It needs nothing
-# beyond the defaults today; kept so future AWS calls have a home.
-resource "aws_iam_role" "task" {
-  name               = "${var.project_name}-task"
-  assume_role_policy = data.aws_iam_policy_document.ecs_assume.json
-}
-
-# ── GitHub Actions OIDC deploy role ─────────────────────────────────────────
+# ── GitHub Actions OIDC deploy role ────────────────────────────────────────
 
 resource "aws_iam_openid_connect_provider" "github" {
   url             = "https://token.actions.githubusercontent.com"
@@ -59,13 +53,13 @@ data "aws_iam_policy_document" "github_assume" {
 
 resource "aws_iam_role" "github_actions" {
   name               = "${var.project_name}-ci-deploy"
-  assume_role_policy  = data.aws_iam_policy_document.github_assume.json
+  assume_role_policy = data.aws_iam_policy_document.github_assume.json
 }
 
 data "aws_iam_policy_document" "github_actions" {
   statement {
-    sid     = "EcrAuth"
-    actions = ["ecr:GetAuthorizationToken"]
+    sid       = "EcrAuth"
+    actions   = ["ecr:GetAuthorizationToken"]
     resources = ["*"]
   }
   statement {
@@ -82,19 +76,13 @@ data "aws_iam_policy_document" "github_actions" {
     resources = [aws_ecr_repository.app.arn]
   }
   statement {
-    sid = "EcsDeploy"
+    sid = "LambdaDeploy"
     actions = [
-      "ecs:DescribeServices",
-      "ecs:DescribeTaskDefinition",
-      "ecs:RegisterTaskDefinition",
-      "ecs:UpdateService",
+      "lambda:UpdateFunctionCode",
+      "lambda:GetFunction",
+      "lambda:GetFunctionConfiguration",
     ]
-    resources = ["*"]
-  }
-  statement {
-    sid       = "PassTaskRoles"
-    actions   = ["iam:PassRole"]
-    resources = [aws_iam_role.task_execution.arn, aws_iam_role.task.arn]
+    resources = [aws_lambda_function.app.arn]
   }
 }
 

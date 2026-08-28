@@ -6,19 +6,16 @@ on:
     paths:
       - "app/**"
       - "requirements.txt"
-      - "Dockerfile"
+      - "Dockerfile.lambda"
       - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
-# Region and resource names match the Terraform defaults. Override the region
-# with a repo variable named AWS_REGION if you deployed elsewhere.
+# Region and names match the Terraform defaults. Override the region with a repo
+# variable named AWS_REGION if you deployed elsewhere.
 env:
   AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
   ECR_REPOSITORY: solana-token-analyzer
-  ECS_CLUSTER: solana-token-analyzer
-  ECS_SERVICE: solana-token-analyzer
-  TASK_FAMILY: solana-token-analyzer
-  CONTAINER_NAME: web
+  LAMBDA_FUNCTION: solana-token-analyzer
 
 permissions:
   id-token: write   # for AWS OIDC
@@ -46,29 +43,16 @@ jobs:
           REGISTRY: ${{ steps.ecr.outputs.registry }}
         run: |
           IMAGE="$REGISTRY/$ECR_REPOSITORY"
-          docker build -t "$IMAGE:${GITHUB_SHA}" -t "$IMAGE:latest" .
+          docker build -f Dockerfile.lambda -t "$IMAGE:${GITHUB_SHA}" -t "$IMAGE:latest" .
           docker push "$IMAGE:${GITHUB_SHA}"
           docker push "$IMAGE:latest"
           echo "image=$IMAGE:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
 
-      - name: Download current task definition
+      - name: Deploy to Lambda
         run: |
-          aws ecs describe-task-definition \
-            --task-definition "$TASK_FAMILY" \
-            --query taskDefinition > task-def.json
-
-      - name: Render new task definition
-        id: render
-        uses: aws-actions/amazon-ecs-render-task-definition@v1
-        with:
-          task-definition: task-def.json
-          container-name: ${{ env.CONTAINER_NAME }}
-          image: ${{ steps.build.outputs.image }}
-
-      - name: Deploy to ECS
-        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
-        with:
-          task-definition: ${{ steps.render.outputs.task-definition }}
-          service: ${{ env.ECS_SERVICE }}
-          cluster: ${{ env.ECS_CLUSTER }}
-          wait-for-service-stability: true
+          aws lambda update-function-code \
+            --function-name "$LAMBDA_FUNCTION" \
+            --image-uri "${{ steps.build.outputs.image }}" \
+            --publish
+          aws lambda wait function-updated --function-name "$LAMBDA_FUNCTION"
+          echo "Deployed ${{ steps.build.outputs.image }}"

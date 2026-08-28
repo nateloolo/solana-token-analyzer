@@ -1,6 +1,6 @@
-output "alb_url" {
-  description = "Public URL of the dashboard."
-  value       = "http://${aws_lb.this.dns_name}"
+output "function_url" {
+  description = "Public HTTPS URL of the dashboard."
+  value       = aws_lambda_function_url.app.function_url
 }
 
 output "ecr_repository_url" {
@@ -8,24 +8,8 @@ output "ecr_repository_url" {
   value       = aws_ecr_repository.app.repository_url
 }
 
-output "ecs_cluster_name" {
-  value = aws_ecs_cluster.this.name
-}
-
-output "ecs_service_name" {
-  value = aws_ecs_service.app.name
-}
-
-output "task_definition_family" {
-  value = aws_ecs_task_definition.app.family
-}
-
-output "task_execution_role_arn" {
-  value = aws_iam_role.task_execution.arn
-}
-
-output "task_role_arn" {
-  value = aws_iam_role.task.arn
+output "lambda_function_name" {
+  value = aws_lambda_function.app.function_name
 }
 
 output "github_actions_role_arn" {

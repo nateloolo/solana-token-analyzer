@@ -11,12 +11,14 @@ as a terminal dashboard or a containerized web service on AWS.
   heavy sell pressure, and mutable/unlocked metadata into one label.
 
 ```
-app/analyzer.py   ← shared fetch + risk-scoring core (transport-agnostic)
-app/main.py       ← FastAPI web service  (GET / , /api/tokens , /healthz)
-solana_chart.py   ← Rich terminal dashboard
-Dockerfile        ← container for the web service
-terraform/        ← AWS: ECR + ECS Fargate + ALB + IAM + logs
-.github/workflows ← build → push to ECR → roll out to ECS on every push to main
+app/analyzer.py       ← shared fetch + risk-scoring core (transport-agnostic)
+app/main.py           ← FastAPI web service  (GET / , /api/tokens , /healthz)
+app/lambda_handler.py ← Mangum adapter so the same app runs on AWS Lambda
+solana_chart.py       ← Rich terminal dashboard
+Dockerfile            ← container for local / self-hosted runs
+Dockerfile.lambda     ← container image for AWS Lambda
+terraform/            ← AWS: ECR + Lambda + Function URL + IAM + logs  (~$0 to run)
+.github/workflows     ← build → push to ECR → update the Lambda on every push to main
 ```
 
 ## Run the CLI
@@ -45,9 +47,9 @@ open http://localhost:8080
 
 ## Deploy to AWS
 
-Container on ECS Fargate behind an ALB, provisioned with Terraform, shipped by
-GitHub Actions. Full walkthrough — including AWS account setup — in
-[`DEPLOY.md`](DEPLOY.md).
+Serverless: a Lambda container image behind a Lambda Function URL, provisioned
+with Terraform, shipped by GitHub Actions. Runs for ~$0 on the Lambda free tier.
+Full walkthrough — including AWS account setup — in [`DEPLOY.md`](DEPLOY.md).
 
 ## Disclaimer
 

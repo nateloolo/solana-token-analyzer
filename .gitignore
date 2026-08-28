@@ -5,14 +5,12 @@ __pycache__/
 venv/
 .env
 
-# Terraform
+# Terraform  (the .lock.hcl IS committed on purpose)
 terraform/.terraform/
-terraform/.terraform.lock.hcl
 terraform/*.tfstate
 terraform/*.tfstate.*
 terraform/terraform.tfvars
 terraform/*.tfplan
-task-def.json
 
 # OS
 .DS_Store

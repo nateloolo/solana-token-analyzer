@@ -1,0 +1,14 @@
+# Container image for AWS Lambda (deployed via a Lambda Function URL).
+# Build for x86_64 to match the Lambda function's architecture:
+#   docker build --platform linux/amd64 -f Dockerfile.lambda -t <ecr-url>:latest .
+FROM public.ecr.aws/lambda/python:3.12
+
+# Dependencies into the Lambda task root.
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt -t "${LAMBDA_TASK_ROOT}"
+
+# Application code.
+COPY app "${LAMBDA_TASK_ROOT}/app"
+
+# module.function that Lambda invokes.
+CMD ["app.lambda_handler.handler"]
